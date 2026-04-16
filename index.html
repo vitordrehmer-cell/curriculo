@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="pt-BR" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Criador de Currículo</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Outfit', sans-serif; }
+    html, body { height: 100%; margin: 0; }
+
+    .step-enter { animation: stepIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @keyframes stepIn {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .progress-fill { transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+
+    input, textarea, select {
+      font-family: 'Outfit', sans-serif;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: #1a1a1a;
+      box-shadow: 0 0 0 3px rgba(26,26,26,0.08);
+    }
+
+    .btn-primary {
+      background: #1a1a1a;
+      color: #fff;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-secondary {
+      background: #f5f5f0;
+      color: #1a1a1a;
+      border: 1px solid #e0ddd5;
+      transition: background 0.15s;
+    }
+    .btn-secondary:hover { background: #eae8e0; }
+
+    .toast-anim { animation: toastIn 0.3s ease forwards; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .exp-card { transition: box-shadow 0.2s; }
+    .exp-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+
+    .error-message { 
+      color: #dc2626;
+      font-size: 0.875rem;
+      margin-top: 0.375rem;
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+    }
+
+    input.error, textarea.error, select.error {
+      border-color: #dc2626 !important;
+      background-color: #fee2e2 !important;
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+    }
+
+    @media (max-width: 640px) {
+      body { padding: 0; }
+      header { position: relative; }
+      main { padding: 1rem !important; }
+      .grid { grid-template-columns: 1fr !important; }
+    }
+  </style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body class="h-full bg-[#faf9f6] text-[#1a1a1a] overflow-auto">
+  <div id="app" class="w-full h-full flex flex-col"><!-- Header -->
+   <header class="no-print w-full sticky top-0 z-50">
+    <!-- Privacy Banner -->
+    <div class="w-full bg-[#1a1a1a] text-white text-xs py-2 px-6 flex items-center justify-center gap-2">
+     <i data-lucide="lock" class="w-3.5 h-3.5"></i> <span>Seus dados ficam apenas no seu dispositivo • Nada é enviado para servidores</span>
+    </div><!-- Main Header -->
+    <div class="border-b border-[#e0ddd5] bg-white/80 backdrop-blur-sm">
+     <div class="max-w-2xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+       <div class="w-8 h-8 bg-[#1a1a1a] rounded-lg flex items-center justify-center"><i data-lucide="file-text" class="w-4 h-4 text-white"></i>
+       </div>
+       <h1 id="site-title" class="text-lg font-semibold tracking-tight">Criador de Currículo</h1>
+      </div>
+      <div class="flex items-center gap-3">
+       <div class="flex items-center gap-2 text-sm text-[#8a8680]"><span id="step-label">Passo 1 de 6</span>
+       </div><button id="btn-clear" onclick="clearAllData()" class="text-[#c4c0b8] hover:text-red-400 transition-colors p-2 hover:bg-[#f5f5f0] rounded-lg" title="Apagar todos os dados"> <i data-lucide="trash-2" class="w-4 h-4"></i> </button>
+      </div>
+     </div><!-- Progress Bar -->
+     <div class="w-full h-1 bg-[#f0efe8]">
+      <div id="progress-bar" class="progress-fill h-full bg-[#1a1a1a] rounded-r" style="width:16.66%"></div>
+     </div>
+    </div>
+   </header><!-- Main Content -->
+   <main class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <div id="steps-container"></div>
+   </main><!-- Navigation -->
+   <footer class="no-print w-full border-t border-[#e0ddd5] bg-white/80 backdrop-blur-sm sticky bottom-0 z-50">
+    <div class="max-w-2xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between"><button id="btn-prev" onclick="prevStep()" class="btn-secondary px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 invisible"> <i data-lucide="arrow-left" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i> <span class="hidden sm:inline">Voltar</span> </button>
+     <div class="flex gap-2" id="step-dots"></div><button id="btn-next" onclick="nextStep()" class="btn-primary px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2"> <span class="hidden sm:inline">Próximo</span> <span class="sm:hidden">Ir</span> <i data-lucide="arrow-right" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i> </button>
+    </div>
+   </footer>
+  </div><!-- Toast container -->
+  <div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-[100]"></div>
+  <script>
+// ===================== STATE =====================
+let currentStep = 0;
+const totalSteps = 6;
+
+const cv = {
+  nome: '', cpf: '', rg: '', data_nasc: '', estado_civil: '', genero: '',
+  email: '', telefone: '', celular: '', linkedin: '', cidade: '', estado: '', cep: '', endereco: '',
+  objetivo: '',
+  experiencias: [],
+  formacoes: [],
+  habilidades: '', idiomas: '', cursos: ''
+};
+
+// ===================== STEPS =====================
+const stepsConfig = [
+  {
+    title: 'Dados Pessoais',
+    subtitle: 'Informações básicas de identificação',
+    icon: 'user',
+    fields: () => `
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        ${field('Nome Completo', 'nome', 'text', 'João da Silva', 'col-span-1 sm:col-span-2')}
+        ${field('CPF', 'cpf', 'text', '000.000.000-00')}
+        ${field('RG', 'rg', 'text', '00.000.000-0')}
+        ${field('Data de Nascimento', 'data_nasc', 'date')}
+        ${selectField('Estado Civil', 'estado_civil', ['Solteiro(a)','Casado(a)','Divorciado(a)','Viúvo(a)','União Estável'])}
+        ${selectField('Gênero', 'genero', ['Masculino','Feminino','Outro','Prefiro não informar'], 'col-span-1 sm:col-span-2')}
+      </div>`
+  },
+  {
+    title: 'Contato',
+    subtitle: 'Como as empresas podem te encontrar',
+    icon: 'phone',
+    fields: () => `
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        ${field('E-mail', 'email', 'email', 'joao@email.com', 'col-span-1 sm:col-span-2')}
+        ${field('Telefone', 'telefone', 'tel', '(00) 0000-0000')}
+        ${field('Celular', 'celular', 'tel', '(00) 00000-0000')}
+        ${field('LinkedIn', 'linkedin', 'url', 'linkedin.com/in/seu-perfil', 'col-span-1 sm:col-span-2')}
+        ${field('Cidade', 'cidade', 'text', 'São Paulo')}
+        ${field('Estado', 'estado', 'text', 'SP')}
+        ${field('CEP', 'cep', 'text', '00000-000')}
+        ${field('Endereço', 'endereco', 'text', 'Rua Exemplo, 123', 'col-span-1 sm:col-span-2')}
+      </div>`
+  },
+  {
+    title: 'Objetivo Profissional',
+    subtitle: 'Descreva seu objetivo em poucas linhas',
+    icon: 'target',
+    fields: () => `
+      <div>
+        <label class="block text-sm font-medium text-[#5a5650] mb-1.5">Objetivo</label>
+        <textarea id="f-objetivo" rows="4" class="w-full border border-[#e0ddd5] rounded-xl px-4 py-3 text-sm bg-white resize-none" placeholder="Ex: Busco uma oportunidade na área de tecnologia...">${cv.objetivo}</textarea>
+      </div>`
+  },
+  {
+    title: 'Experiência Profissional',
+    subtitle: 'Adicione seus empregos anteriores',
+    icon: 'briefcase',
+    fields: () => {
+      let html = `<div id="exp-list" class="space-y-3 mb-4">`;
+      cv.experiencias.forEach((e, i) => {
+        html += expCard(e, i);
+      });
+      html += `</div>
+      <button onclick="addExp()" class="btn-secondary w-full py-3 rounded-xl text-sm font-medium flex items-center justify-center gap-2">
+        <i data-lucide="plus" class="w-4 h-4"></i> Adicionar Experiência
+      </button>
+      <div id="exp-form" class="hidden mt-4 p-5 bg-white border border-[#e0ddd5] rounded-2xl space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-medium text-[#8a8680] mb-1">Empresa</label><input id="exp-empresa" class="w-full border border-[#e0ddd5] rounded-lg px-3 py-2 text-sm bg-white" placeholder="Nome da empresa"></div>
+          <div><label class="block text-xs font-medium text-[#8a8680] mb-1">Cargo</label><input id="exp-cargo" class="w-full border border-[#e0ddd5] rounded-lg px-3 py-2 text-sm bg-white" placeholder="Seu cargo"></div>
+          <div><label class="block text-xs font-medium text-[#8a8680] mb-1">Início</label><input id="exp-inicio" type="month" class="w-full border border-[#e0ddd5] rounded-lg px-3 py-2 text-sm bg-white"></div>
+          <div><label class="block text-xs font-medium text-[#8a8680] mb-1">Fim</label><input id="exp-fim" type="month" class="w-full border border-[#e0ddd5] rounded-lg px-3 py-2 text-sm bg-white"><label class="flex items-center gap-1.5 mt-1 text-xs text-[#8a8680]"><input type="checkbox" id="exp-atual" class="rounded"> Atual</label></div>
+        </div>
+        <div><label class="block text-xs font-medium text-[#8a8680] mb-1">Descrição</label><textarea id="exp-desc" rows="2" class="w-full border border-[#e0ddd5] rounded-lg px-3 py-2 text-sm bg-white resize-none" placeholder="Principais atividades..."></textarea></div>
+        <div class="flex gap-2 justify-end">
+          <button onclick="cancelExp()" class="btn-secondary px-4 py-2 rounded-lg text-sm">Cancelar</button>
+          <button onclick="saveExp()" class="btn-primary px-4 py-2 rounded-lg text-sm">Salvar</button>
+        </div>
+      </div>`;
+      return html;
+    }
+  },
+  {
+    title: 'Formação Acadêmica',
+    subtitle: 'Adicione sua formação escolar e superior',
+    icon: 'graduation-cap',
+    fields: () => {
+      let html = `<div id="edu-list" class="space-y-3 mb-4">`;
+      cv.formacoes.forEach((f, i) => {
+        html += eduCard(f, i);
+      });
+      html += `</div>
+      <button onclick="addEdu()" class="btn-secondary w-full py-3 rounded-xl text-sm font-medium flex items-center justify-center gap-2">
+        <i data-lucide="plus" class="w-4 h-4"></i> Adicionar Formação
+      </button>
+      <div id="edu-form" class="hidden mt-4 p-5 bg-white border border-[#e0ddd5] rounded-2xl space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-medium text-[#8a8680] mb-1">Instituição</label><input id="edu-inst" class="w-full border border-[#e0ddd5] rounded-lg px-3 py-2 text-sm bg-white" placeholder="Nome da instituição"></div>
+          <div><label class="block text-xs font-medium text-[#8a8680] mb-1">Curso</label><input id="edu-curso" class="w-full border border-[#e0ddd5] rounded-lg px-3 py-2 text-sm bg-white" placeholder="Nome do curso"></div>
+          ${selectFieldInline('Nível', 'edu-nivel', ['Ensino Médio','Técnico','Graduação','Pós-Graduação','Mestrado','Doutorado'])}
+          <div><label class="block text-xs font-medium text-[#8a8680] mb-1">Conclusão</label><input id="edu-conclusao" type="month" class="w-full border border-[#e0ddd5] rounded-lg px-3 py-2 text-sm bg-white"><label class="flex items-center gap-1.5 mt-1 text-xs text-[#8a8680]"><input type="checkbox" id="edu-cursando" class="rounded"> Cursando</label></div>
+        </div>
+        <div class="flex gap-2 justify-end">
+          <button onclick="cancelEdu()" class="btn-secondary px-4 py-2 rounded-lg text-sm">Cancelar</button>
+          <button onclick="saveEdu()" class="btn-primary px-4 py-2 rounded-lg text-sm">Salvar</button>
+        </div>
+      </div>`;
+      return html;
+    }
+  },
+  {
+    title: 'Habilidades e Idiomas',
+    subtitle: 'Finalize com suas competências',
+    icon: 'star',
+    fields: () => `
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-[#5a5650] mb-1.5">Habilidades</label>
+          <textarea id="f-habilidades" rows="3" class="w-full border border-[#e0ddd5] rounded-xl px-4 py-3 text-sm bg-white resize-none" placeholder="Ex: Pacote Office, Photoshop, Liderança...">${cv.habilidades}</textarea>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-[#5a5650] mb-1.5">Idiomas</label>
+          <textarea id="f-idiomas" rows="2" class="w-full border border-[#e0ddd5] rounded-xl px-4 py-3 text-sm bg-white resize-none" placeholder="Ex: Inglês - Avançado, Espanhol - Básico...">${cv.idiomas}</textarea>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-[#5a5650] mb-1.5">Cursos Complementares</label>
+          <textarea id="f-cursos" rows="2" class="w-full border border-[#e0ddd5] rounded-xl px-4 py-3 text-sm bg-white resize-none" placeholder="Ex: Curso de Excel Avançado - Senai (2023)...">${cv.cursos}</textarea>
+        </div>
+      </div>`
+  }
+];
+
+// ===================== VALIDATORS =====================
+function validateCPF(cpf) {
+  cpf = cpf.replace(/\D/g, '');
+  if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
+  
+  let sum = 0, remainder;
+  for (let i = 1; i <= 9; i++) sum += parseInt(cpf.substring(i-1, i)) * (11 - i);
+  remainder = (sum * 10) % 11;
+  if (remainder === 10 || remainder === 11) remainder = 0;
+  if (remainder !== parseInt(cpf.substring(9, 10))) return false;
+  
+  sum = 0;
+  for (let i = 1; i <= 10; i++) sum += parseInt(cpf.substring(i-1, i)) * (12 - i);
+  remainder = (sum * 10) % 11;
+  if (remainder === 10 || remainder === 11) remainder = 0;
+  if (remainder !== parseInt(cpf.substring(10, 11))) return false;
+  return true;
+}
+
+const validators = {
+  email: (v) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
+  cpf: (v) => !v || validateCPF(v),
+  phone: (v) => !v || /^[\d\s\(\)-]{8,}$/.test(v),
+  url: (v) => !v || /^(https?:\/\/)?([\da-z\.-]+)\.([a-z\.]{2,6})([\/\w \.-]*)*\/?$/.test(v),
+  date: (v) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v),
+  required: (v) => v && v.trim().length > 0
+};
+
+function showError(fieldId, message) {
+  const input = document.getElementById(fieldId);
+  if (input) {
+    input.classList.add('error');
+    let errorEl = input.nextElementSibling;
+    if (!errorEl || !errorEl.classList.contains('error-message')) {
+      errorEl = document.createElement('div');
+      errorEl.className = 'error-message';
+      input.parentElement.appendChild(errorEl);
+    }
+    errorEl.innerHTML = `<i data-lucide="alert-circle" class="w-4 h-4"></i>${message}`;
+    lucide.createIcons();
+  }
+}
+
+function clearError(fieldId) {
+  const input = document.getElementById(fieldId);
+  if (input) {
+    input.classList.remove('error');
+    const errorEl = input.nextElementSibling;
+    if (errorEl && errorEl.classList.contains('error-message')) errorEl.remove();
+  }
+}
+
+function validateField(fieldId, type, isRequired = false) {
+  const input = document.getElementById(fieldId);
+  if (!input) return true;
+  
+  const value = input.value.trim();
+  
+  if (isRequired && !value) {
+    showError(fieldId, 'Campo obrigatório');
+    input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return false;
+  }
+  
+  if (!value && (type === 'email' || type === 'phone')) return true; // Optional fields
+  
+  if (validators[type] && !validators[type](value)) {
+    const msgs = {
+      email: 'Email inválido (exemplo: seu@email.com)',
+      cpf: 'CPF inválido - verifique o número',
+      phone: 'Telefone inválido',
+      url: 'URL inválida',
+      date: 'Data inválida'
+    };
+    showError(fieldId, msgs[type]);
+    input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return false;
+  }
+  
+  clearError(fieldId);
+  return true;
+}
+
+// ===================== HELPERS =====================
+function field(label, key, type, placeholder='', extraClass='') {
+  const validation = type === 'email' ? `onblur="validateField('f-${key}', 'email')"` : 
+                    type === 'tel' ? `onblur="validateField('f-${key}', 'phone')"` :
+                    type === 'url' ? `onblur="validateField('f-${key}', 'url')"` : '';
+  
+  return `<div class="${extraClass}">
+    <label for="f-${key}" class="block text-sm font-medium text-[#5a5650] mb-1.5">${label}</label>
+    <input id="f-${key}" type="${type}" value="${cv[key] || ''}" placeholder="${placeholder}" class="w-full border border-[#e0ddd5] rounded-xl px-4 py-3 text-sm bg-white" ${validation}>
+  </div>`;
+}
+
+function selectField(label, key, options, extraClass='') {
+  const opts = options.map(o => `<option value="${o}" ${cv[key]===o?'selected':''}>${o}</option>`).join('');
+  return `<div class="${extraClass}">
+    <label for="f-${key}" class="block text-sm font-medium text-[#5a5650] mb-1.5">${label}</label>
+    <select id="f-${key}" class="w-full border border-[#e0ddd5] rounded-xl px-4 py-3 text-sm bg-white appearance-none">
+      <option value="">Selecione...</option>${opts}
+    </select>
+  </div>`;
+}
+
+function selectFieldInline(label, id, options) {
+  const opts = options.map(o => `<option value="${o}">${o}</option>`).join('');
+  return `<div><label class="block text-xs font-medium text-[#8a8680] mb-1">${label}</label>
+    <select id="${id}" class="w-full border border-[#e0ddd5] rounded-lg px-3 py-2 text-sm bg-white appearance-none">
+      <option value="">Selecione...</option>${opts}
+    </select></div>`;
+}
+
+function expCard(e, i) {
+  return `<div class="exp-card bg-white border border-[#e0ddd5] rounded-xl p-4 flex justify-between items-start">
+    <div><p class="font-medium text-sm">${e.cargo}</p><p class="text-xs text-[#8a8680]">${e.empresa} · ${e.inicio}${e.fim ? ' – '+e.fim : ' – Atual'}</p></div>
+    <button onclick="removeExp(${i})" class="text-[#c4c0b8] hover:text-red-400 transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+  </div>`;
+}
+
+function eduCard(f, i) {
+  return `<div class="exp-card bg-white border border-[#e0ddd5] rounded-xl p-4 flex justify-between items-start">
+    <div><p class="font-medium text-sm">${f.curso}</p><p class="text-xs text-[#8a8680]">${f.instituicao} · ${f.nivel}${f.conclusao ? ' · '+f.conclusao : ' · Cursando'}</p></div>
+    <button onclick="removeEdu(${i})" class="text-[#c4c0b8] hover:text-red-400 transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+  </div>`;
+}
+
+function formatMonth(val) {
+  if (!val) return '';
+  const [y, m] = val.split('-');
+  return `${m}/${y}`;
+}
+
+// ===================== EXPERIENCE =====================
+function addExp() { 
+  document.getElementById('exp-form').classList.remove('hidden');
+  setTimeout(() => document.getElementById('exp-empresa').focus(), 100);
+}
+function cancelExp() { 
+  document.getElementById('exp-form').classList.add('hidden');
+  document.getElementById('exp-empresa').value = '';
+  document.getElementById('exp-cargo').value = '';
+  document.getElementById('exp-inicio').value = '';
+  document.getElementById('exp-fim').value = '';
+  document.getElementById('exp-atual').checked = false;
+  document.getElementById('exp-desc').value = '';
+}
+function saveExp() {
+  const empresa = document.getElementById('exp-empresa').value.trim();
+  const cargo = document.getElementById('exp-cargo').value.trim();
+  if (!empresa || !cargo) { showToast('Preencha empresa e cargo'); return; }
+  cv.experiencias.push({
+    empresa, cargo,
+    inicio: formatMonth(document.getElementById('exp-inicio').value),
+    fim: document.getElementById('exp-atual').checked ? '' : formatMonth(document.getElementById('exp-fim').value),
+    descricao: document.getElementById('exp-desc').value.trim()
+  });
+  cancelExp();
+  renderStep();
+  showToast('Experiência adicionada');
+}
+function removeExp(i) { cv.experiencias.splice(i, 1); renderStep(); }
+
+// ===================== EDUCATION =====================
+function addEdu() { 
+  document.getElementById('edu-form').classList.remove('hidden');
+  setTimeout(() => document.getElementById('edu-inst').focus(), 100);
+}
+function cancelEdu() { 
+  document.getElementById('edu-form').classList.add('hidden');
+  document.getElementById('edu-inst').value = '';
+  document.getElementById('edu-curso').value = '';
+  document.getElementById('edu-nivel').value = '';
+  document.getElementById('edu-conclusao').value = '';
+  document.getElementById('edu-cursando').checked = false;
+}
+function saveEdu() {
+  const inst = document.getElementById('edu-inst').value.trim();
+  const curso = document.getElementById('edu-curso').value.trim();
+  if (!inst || !curso) { showToast('Preencha instituição e curso'); return; }
+  cv.formacoes.push({
+    instituicao: inst, curso,
+    nivel: document.getElementById('edu-nivel').value,
+    conclusao: document.getElementById('edu-cursando').checked ? '' : formatMonth(document.getElementById('edu-conclusao').value)
+  });
+  cancelEdu();
+  renderStep();
+  showToast('Formação adicionada');
+}
+function removeEdu(i) { cv.formacoes.splice(i, 1); renderStep(); }
+
+// ===================== SAVE FIELDS =====================
+function saveCurrentFields() {
+  const simpleFields = ['nome','cpf','rg','data_nasc','estado_civil','genero','email','telefone','celular','linkedin','cidade','estado','cep','endereco','objetivo','habilidades','idiomas','cursos'];
+  
+  let hasErrors = false;
+  
+  // Validate required field: nome
+  if (!validateField('f-nome', 'required', true)) hasErrors = true;
+  
+  // Validate email
+  if (document.getElementById('f-email') && !validateField('f-email', 'email')) hasErrors = true;
+  
+  // Validate CPF
+  if (document.getElementById('f-cpf') && document.getElementById('f-cpf').value.trim() && !validateField('f-cpf', 'cpf')) hasErrors = true;
+  
+  // Validate phone
+  if (document.getElementById('f-celular') && !validateField('f-celular', 'phone')) hasErrors = true;
+  
+  // Validate LinkedIn
+  if (document.getElementById('f-linkedin') && !validateField('f-linkedin', 'url')) hasErrors = true;
+  
+  if (hasErrors) { showToast('Corrija os erros antes de continuar'); return false; }
+  
+  simpleFields.forEach(k => {
+    const el = document.getElementById('f-' + k);
+    if (el) cv[k] = el.value;
+  });
+  
+  autoSaveCV();
+  return true;
+}
+
+// ===================== AUTO-SAVE =====================
+function autoSaveCV() {
+  localStorage.setItem('cv_data', JSON.stringify(cv));
+}
+
+function loadSavedCV() {
+  const saved = localStorage.getItem('cv_data');
+  if (saved) {
+    try {
+      Object.assign(cv, JSON.parse(saved));
+    } catch (e) { console.error('Erro ao carregar currículo salvo'); }
+  }
+}
+
+function clearAllData() {
+  const confirmBox = document.createElement('div');
+  confirmBox.className = 'fixed inset-0 bg-black/40 flex items-center justify-center z-[110] backdrop-blur-sm';
+  confirmBox.innerHTML = `
+    <div class="bg-white rounded-2xl p-6 max-w-sm mx-4 shadow-lg animate-bounce" style="animation: bounceIn 0.3s ease">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 bg-red-50 rounded-lg flex items-center justify-center">
+          <i data-lucide="alert-triangle" class="w-5 h-5 text-red-500"></i>
+        </div>
+        <h3 class="text-lg font-semibold">Apagar todos os dados?</h3>
+      </div>
+      <p class="text-sm text-[#8a8680] mb-6">Esta ação não pode ser desfeita. Todo o currículo será apagado.</p>
+      <div class="flex gap-3 justify-end">
+        <button onclick="document.querySelector('.fixed').remove()" class="btn-secondary px-4 py-2.5 rounded-lg text-sm font-medium">Cancelar</button>
+        <button onclick="confirmClearAllData()" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium transition-colors">Apagar Tudo</button>
+      </div>
+    </div>`;
+  
+  const style = document.createElement('style');
+  style.textContent = '@keyframes bounceIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }';
+  document.head.appendChild(style);
+  
+  document.body.appendChild(confirmBox);
+  lucide.createIcons();
+}
+
+function confirmClearAllData() {
+  cv.nome = ''; cv.cpf = ''; cv.rg = ''; cv.data_nasc = ''; cv.estado_civil = ''; cv.genero = '';
+  cv.email = ''; cv.telefone = ''; cv.celular = ''; cv.linkedin = ''; cv.cidade = ''; cv.estado = ''; cv.cep = ''; cv.endereco = '';
+  cv.objetivo = '';
+  cv.experiencias = [];
+  cv.formacoes = [];
+  cv.habilidades = ''; cv.idiomas = ''; cv.cursos = '';
+  
+  autoSaveCV();
+  document.querySelector('.fixed').remove();
+  currentStep = 0;
+  renderStep();
+  showToast('Todos os dados foram apagados');
+}
+
+// ===================== RENDER =====================
+function renderStep() {
+  const s = stepsConfig[currentStep];
+  const container = document.getElementById('steps-container');
+  container.innerHTML = `
+    <div class="step-enter">
+      <div class="flex items-center gap-3 mb-1">
+        <div class="w-10 h-10 rounded-xl bg-[#1a1a1a] flex items-center justify-center">
+          <i data-lucide="${s.icon}" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h2 class="text-xl font-semibold tracking-tight">${s.title}</h2>
+          <p class="text-sm text-[#8a8680]">${s.subtitle}</p>
+        </div>
+      </div>
+      <div class="mt-6">${s.fields()}</div>
+    </div>`;
+
+  // Update nav
+  document.getElementById('step-label').textContent = `Passo ${currentStep+1} de ${totalSteps}`;
+  document.getElementById('progress-bar').style.width = `${((currentStep+1)/totalSteps)*100}%`;
+  document.getElementById('btn-prev').style.visibility = currentStep === 0 ? 'hidden' : 'visible';
+
+  const btnNext = document.getElementById('btn-next');
+  if (currentStep === totalSteps - 1) {
+    btnNext.innerHTML = '<i data-lucide="download" class="w-4 h-4"></i> Baixar PDF';
+    btnNext.onclick = generatePDF;
+  } else {
+    btnNext.innerHTML = 'Próximo <i data-lucide="arrow-right" class="w-4 h-4"></i>';
+    btnNext.onclick = nextStep;
+  }
+
+  // Dots
+  const dots = document.getElementById('step-dots');
+  dots.innerHTML = '';
+  for (let i = 0; i < totalSteps; i++) {
+    const dot = document.createElement('button');
+    dot.className = `w-2 h-2 rounded-full transition-all ${i === currentStep ? 'bg-[#1a1a1a] w-6' : i < currentStep ? 'bg-[#8a8680]' : 'bg-[#ddd9d0]'}`;
+    dot.onclick = () => { saveCurrentFields(); currentStep = i; renderStep(); };
+    dots.appendChild(dot);
+  }
+
+  lucide.createIcons();
+}
+
+function nextStep() {
+  if (!saveCurrentFields()) return;
+  if (currentStep < totalSteps - 1) { currentStep++; renderStep(); }
+}
+function prevStep() {
+  saveCurrentFields();
+  if (currentStep > 0) { currentStep--; renderStep(); }
+}
+
+// ===================== TOAST =====================
+function showToast(msg) {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast-anim bg-[#1a1a1a] text-white text-sm px-5 py-3 rounded-xl shadow-lg';
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity 0.3s'; setTimeout(() => t.remove(), 300); }, 2500);
+}
+
+// ===================== PDF GENERATION =====================
+function generatePDF() {
+  saveCurrentFields();
+  if (!cv.nome) { showToast('Preencha pelo menos o nome'); return; }
+
+  const w = window.open('', '_blank');
+  if (!w) { showToast('Permita pop-ups para baixar o PDF'); return; }
+
+  const expHtml = cv.experiencias.map(e => `
+    <div class="experience-item">
+      <div class="exp-header">
+        <strong class="exp-title">${e.cargo}</strong>
+        <span class="exp-date">${e.inicio}${e.fim ? ' – '+e.fim : ' – Atual'}</span>
+      </div>
+      <div class="exp-company">${e.empresa}</div>
+      ${e.descricao ? `<div class="exp-desc">${e.descricao}</div>` : ''}
+    </div>`).join('');
+
+  const eduHtml = cv.formacoes.map(f => `
+    <div class="education-item">
+      <div class="edu-header">
+        <strong class="edu-title">${f.curso}</strong>
+        <span class="edu-date">${f.conclusao || 'Cursando'}</span>
+      </div>
+      <div class="edu-inst">${f.instituicao} · <span class="edu-level">${f.nivel}</span></div>
+    </div>`).join('');
+
+  const infoLine = [
+    cv.cpf ? `CPF: ${cv.cpf}` : '',
+    cv.rg ? `RG: ${cv.rg}` : '',
+    cv.data_nasc ? `Nasc.: ${cv.data_nasc}` : '',
+    cv.estado_civil || '',
+    cv.genero || ''
+  ].filter(Boolean).join(' • ');
+
+  const contactLine = [
+    cv.email, cv.celular || cv.telefone,
+    cv.cidade && cv.estado ? `${cv.cidade}/${cv.estado}` : cv.cidade || cv.estado,
+    cv.cep ? `CEP ${cv.cep}` : ''
+  ].filter(Boolean).join(' • ');
+
+  const section = (title, content) => content ? `
+    <section class="pdf-section">
+      <h2 class="section-title">${title}</h2>
+      <div class="section-content">${content}</div>
+    </section>` : '';
+
+  w.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Currículo - ${cv.nome}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    
+    body {
+      font-family: 'Outfit', sans-serif;
+      color: #1a1a1a;
+      background: white;
+      padding: 48px 60px;
+      line-height: 1.6;
+    }
+
+    .header {
+      border-left: 5px solid #1a1a1a;
+      border-bottom: 3px solid #1a1a1a;
+      padding: 0 0 20px 16px;
+      margin-bottom: 28px;
+      background: linear-gradient(135deg, rgba(26,26,26,0.02) 0%, transparent 100%);
+    }
+
+    .name {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -1px;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      color: #1a1a1a;
+    }
+
+    .contact-main {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 12px;
+      color: #555;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+
+    .contact-main span {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .contact-main span::before {
+      content: '•';
+      margin-right: 8px;
+      color: #8a8680;
+      font-weight: 600;
+    }
+
+    .contact-main span:first-child::before {
+      content: '';
+      margin: 0;
+    }
+
+    .contact-secondary {
+      font-size: 11px;
+      color: #888;
+      line-height: 1.4;
+    }
+
+    .pdf-section {
+      margin-bottom: 24px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: #1a1a1a;
+      border-bottom: 2px solid #8a8680;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+    }
+
+    .section-content {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .experience-item,
+    .education-item {
+      padding-left: 0;
+    }
+
+    .exp-header,
+    .edu-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 4px;
+      gap: 12px;
+    }
+
+    .exp-title,
+    .edu-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+
+    .exp-date,
+    .edu-date {
+      font-size: 11px;
+      color: #888;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .exp-company,
+    .edu-inst {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 3px;
+    }
+
+    .edu-level {
+      color: #888;
+    }
+
+    .exp-desc {
+      font-size: 11.5px;
+      color: #555;
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+
+    .objective-text,
+    .skills-text,
+    .languages-text,
+    .courses-text {
+      font-size: 12px;
+      color: #333;
+      line-height: 1.6;
+    }
+
+    @media print {
+      body {
+        padding: 20px 30px;
+      }
+      
+      .section-title {
+        page-break-after: avoid;
+      }
+      
+      .experience-item,
+      .education-item {
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="name">${cv.nome}</div>
+    <div class="contact-main">
+      ${contactLine.split(' • ').map((item, idx) => `<span>${idx > 0 ? '' : ''}${item}</span>`).join('')}
+    </div>
+    ${cv.linkedin || infoLine ? `<div class="contact-secondary">
+      ${cv.linkedin ? `${cv.linkedin}` : ''}
+      ${cv.linkedin && infoLine ? '<br>' : ''}
+      ${infoLine ? infoLine : ''}
+      ${cv.endereco ? `<br>${cv.endereco}` : ''}
+    </div>` : ''}
+  </div>
+
+  ${section('Objetivo Profissional', cv.objetivo ? `<div class="objective-text">${cv.objetivo}</div>` : '')}
+  ${section('Experiência Profissional', expHtml)}
+  ${section('Formação Acadêmica', eduHtml)}
+  ${section('Habilidades', cv.habilidades ? `<div class="skills-text">${cv.habilidades}</div>` : '')}
+  ${section('Idiomas', cv.idiomas ? `<div class="languages-text">${cv.idiomas}</div>` : '')}
+  ${section('Cursos Complementares', cv.cursos ? `<div class="courses-text">${cv.cursos}</div>` : '')}
+
+  <script>
+    setTimeout(() => { window.print(); }, 500);
+  <\/script>
+</body>
+</html>`);
+  w.document.close();
+  showToast('Currículo gerado! Use "Salvar como PDF" na janela de impressão.');
+}
+
+// ===================== ELEMENT SDK =====================
+const defaultConfig = {
+  site_title: 'Criador de Currículo',
+  background_color: '#faf9f6',
+  surface_color: '#ffffff',
+  text_color: '#1a1a1a',
+  accent_color: '#1a1a1a',
+  muted_color: '#e0ddd5',
+  font_family: 'Outfit',
+  font_size: 14
+};
+
+function applyConfig(config) {
+  const t = config.site_title || defaultConfig.site_title;
+  const el = document.getElementById('site-title');
+  if (el) el.textContent = t;
+
+  document.body.style.backgroundColor = config.background_color || defaultConfig.background_color;
+  document.body.style.color = config.text_color || defaultConfig.text_color;
+
+  const font = config.font_family || defaultConfig.font_family;
+  document.body.style.fontFamily = `${font}, Outfit, sans-serif`;
+
+  const baseSize = config.font_size || defaultConfig.font_size;
+  document.body.style.fontSize = `${baseSize}px`;
+}
+
+window.elementSdk.init({
+  defaultConfig,
+  onConfigChange: async (config) => { applyConfig(config); },
+  mapToCapabilities: (config) => ({
+    recolorables: [
+      { get: () => config.background_color || defaultConfig.background_color, set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+      { get: () => config.surface_color || defaultConfig.surface_color, set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+      { get: () => config.text_color || defaultConfig.text_color, set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+      { get: () => config.accent_color || defaultConfig.accent_color, set: (v) => { config.accent_color = v; window.elementSdk.setConfig({ accent_color: v }); } },
+      { get: () => config.muted_color || defaultConfig.muted_color, set: (v) => { config.muted_color = v; window.elementSdk.setConfig({ muted_color: v }); } }
+    ],
+    borderables: [],
+    fontEditable: {
+      get: () => config.font_family || defaultConfig.font_family,
+      set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+    },
+    fontSizeable: {
+      get: () => config.font_size || defaultConfig.font_size,
+      set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+    }
+  }),
+  mapToEditPanelValues: (config) => new Map([
+    ['site_title', config.site_title || defaultConfig.site_title]
+  ])
+});
+
+// Init
+loadSavedCV();
+renderStep();
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9ed56add033b77ed',t:'MTc3NjM2NTg2NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
